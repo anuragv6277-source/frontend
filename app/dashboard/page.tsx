@@ -2,119 +2,80 @@
 
 import React, { useEffect, useState } from 'react'
 import { 
-  Bell, Box, ChevronLeft, Command, Compass, Globe as GlobeIcon, 
-  Layers3, Menu, PanelRight, Search, Send, Ship, Sparkles, 
-  X, Zap, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, 
-  TrendingUp, RefreshCw, BarChart3, Maximize2, Waves, Wind,
-  Users, Building2, Sliders, Cpu, MapPin
+  Box, ChevronLeft, Command, Compass, 
+  Menu, PanelRight, Ship, Sparkles, 
+  CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, 
+  Building2, Sliders, Cpu, History
 } from 'lucide-react'
-import { Globe, Marker, Arc } from '@/components/ui/cobe-globe'
-import GlobalMap from '@/components/ui/GlobalMap'
 import InventoryView from '@/components/views/InventoryView'
 import LogisticsView from '@/components/views/LogisticsView'
 import SuppliersView from '@/components/views/SuppliersView'
-import UsersView from '@/components/views/UsersView'
 import AutomationView from '@/components/views/AutomationView'
 import IntegrationsView from '@/components/views/IntegrationsView'
 import LiveOperationsView from '@/components/views/LiveOperationsView'
 import ReportsView from '@/components/views/ReportsView'
 import DecisionAgentsView from '@/components/views/DecisionAgentsView'
+import DispatchPane from '@/components/ui/DispatchPane'
+import StatusBadge from '@/components/ui/StatusBadge'
 import { 
   initialInventory, 
   initialShipments, 
   initialSuppliers, 
-  initialUsers, 
   initialAutomations, 
   initialIntegrations,
-  InventoryItem,
-  ShipmentItem,
-  SupplierItem,
-  UserAccessItem,
-  AutomationRule,
-  IntegrationItem
+  initialDecisionAgents
 } from '@/lib/mockData'
-
-const globeMarkers: Marker[] = [
-  { id: 'mumbai', location: [18.95, 72.95], label: 'Mumbai Port (BOM)' },
-  { id: 'yokohama', location: [35.44, 139.64], label: 'Yokohama (YOK)' },
-  { id: 'singapore', location: [1.29, 103.85], label: 'Singapore (SIN)' },
-  { id: 'antwerp', location: [51.22, 4.40], label: 'Antwerp (ANR)' },
-]
-
-const globeArcs: Arc[] = [
-  { id: 'mumbai-yokohama', from: [18.95, 72.95], to: [35.44, 139.64], label: 'Mumbai → Yokohama' },
-  { id: 'singapore-antwerp', from: [1.29, 103.85], to: [51.22, 4.40], label: 'Singapore → Antwerp' },
-]
-
-const pipelineAgents = [
-  { step: '01', name: 'Live Risk Detection Agent', detail: 'Ingesting Open-Meteo & AIS GPS · Storm anomaly flagged', status: 'ACTIVE', type: 'API + LLM' },
-  { step: '02', name: 'Shipment Disruption Predictor', detail: 'ML Model 1 (XGBoost) · Disruption probability: 82%', status: 'CRITICAL', type: 'TRAINED ML' },
-  { step: '03', name: 'ETA Delay Predictor', detail: 'ML Model 2 (LightGBM) · Predicted delay: +4.2 days', status: 'ETA SLIP', type: 'TRAINED ML' },
-  { step: '04', name: 'Port Congestion Agent', detail: 'ML Model 3 (RandomForest) · Yokohama dwell 31h · 74% load', status: 'AT RISK', type: 'TRAINED ML' },
-  { step: '05', name: 'Inventory Impact Agent', detail: 'ML Model 4 · SKU-284 stockout in 5.8 days (Mumbai hub)', status: 'STOCKOUT', type: 'TRAINED ML' },
-  { step: '06', name: 'Cost & Financial Exposure', detail: '$42,000 USD demurrage + penalty risk computed', status: 'EXPOSURE', type: 'LOSS ENGINE' },
-  { step: '07', name: 'Route Optimization Agent', detail: 'OR-Tools CP-SAT · 3 viable recovery routes generated', status: 'READY', type: 'OR SOLVER' },
-  { step: '08', name: 'Digital Twin / What-If Engine', detail: '500-sample Monte Carlo stress simulation complete', status: 'SIMULATE', type: 'DIGITAL TWIN' },
-  { step: '09', name: 'Supervisor / Orchestrator Agent', detail: 'Auto-approved: Execute Scenario B (Loss reduced by 63%)', status: 'RECOMMEND', type: 'DECISION AGENT' },
-]
-
-function Donut({ value, label, color }: { value: string; label: string; color: string }) {
-  return (
-    <div className="relative flex size-24 shrink-0 items-center justify-center">
-      <div 
-        className="absolute inset-0 rounded-full transition-all duration-700" 
-        style={{ background: `conic-gradient(${color} 0 42%, #e5e5e7 42% 100%)` }} 
-      />
-      <div className="absolute inset-2.5 flex flex-col items-center justify-center rounded-full bg-white shadow-sm">
-        <strong className="text-sm font-semibold tracking-[-.04em] text-[#1d1d1f]">{value}</strong>
-        <span className="text-[8px] font-medium tracking-[.1em] text-[#86868b] uppercase">{label}</span>
-      </div>
-    </div>
-  )
-}
-
-function Status({ text, critical = false }: { text: string; critical?: boolean }) {
-  return (
-    <span className={`rounded-full px-2.5 py-1 text-[8px] font-semibold tracking-[.12em] uppercase ${
-      critical ? 'bg-[#ffebe8] text-[#ff3b30]' : 'bg-[#f1f1f3] text-[#6e6e73]'
-    }`}>
-      {text}
-    </span>
-  )
-}
+import { 
+  InventoryItem, 
+  ShipmentItem, 
+  SupplierItem, 
+  AutomationRule, 
+  IntegrationItem,
+  DecisionAgent
+} from '@/lib/types'
+import { getScenarioHistory, AnalysisResult } from '@/lib/scenarioData'
 
 export default function Dashboard() {
   const [sidebar, setSidebar] = useState(true)
   const [drawer, setDrawer] = useState(true)
   const [command, setCommand] = useState(false)
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'inventory' | 'logistics' | 'suppliers' | 'users' | 'automation' | 'integrations' | 'live-operations' | 'reports' | 'decision-agents'>('dashboard')
-  const [simulation, setSimulation] = useState(false)
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'inventory' | 'logistics' | 'suppliers' | 'automation' | 'integrations' | 'live-operations' | 'reports' | 'decision-agents'>('dashboard')
   const [layers, setLayers] = useState<string[]>(['VESSELS', 'PORTS', 'ROUTES'])
 
-  // Dynamic Workspace Data State (Fully flexible & modifiable)
+  // Workspace Data State (Structured for backend integration)
   const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory)
   const [shipments, setShipments] = useState<ShipmentItem[]>(initialShipments)
   const [suppliers, setSuppliers] = useState<SupplierItem[]>(initialSuppliers)
-  const [users, setUsers] = useState<UserAccessItem[]>(initialUsers)
   const [automations, setAutomations] = useState<AutomationRule[]>(initialAutomations)
   const [integrations, setIntegrations] = useState<IntegrationItem[]>(initialIntegrations)
+  const [decisionAgents, setDecisionAgents] = useState<DecisionAgent[]>(initialDecisionAgents)
+  const [activeScenario, setActiveScenario] = useState<AnalysisResult | null>(null)
+
+  // Load scenarios from storage
+  useEffect(() => {
+    const history = getScenarioHistory()
+    if (history.length > 0) {
+      setActiveScenario(history[0])
+    }
+  }, [])
 
   const toggleLayer = (layer: string) => {
     setLayers(current => current.includes(layer) ? current.filter(item => item !== layer) : [...current, layer])
   }
 
-  // Actions
+  // State modification handlers
   const handleAddInventory = (item: InventoryItem) => setInventory(prev => [item, ...prev])
   const handleUpdateStock = (sku: string, newStock: number) => {
     setInventory(prev => prev.map(i => i.sku === sku ? { 
       ...i, 
+      quantity: newStock,
       stock: newStock, 
-      status: newStock === 0 ? 'Stockout' : newStock <= i.reorderPoint ? 'Low Stock' : 'In Stock' 
+      status: newStock === 0 ? 'Stockout' : newStock <= i.reorderPoint ? 'Low Stock' : 'In Stock',
+      updatedAt: new Date().toISOString()
     } : i))
   }
   const handleCreateShipment = (shipment: ShipmentItem) => setShipments(prev => [shipment, ...prev])
   const handleAddSupplier = (supplier: SupplierItem) => setSuppliers(prev => [supplier, ...prev])
-  const handleAddUser = (user: UserAccessItem) => setUsers(prev => [user, ...prev])
   const handleToggleAutomation = (id: string) => {
     setAutomations(prev => prev.map(a => a.id === id ? { ...a, enabled: !a.enabled } : a))
   }
@@ -122,6 +83,7 @@ export default function Dashboard() {
     setIntegrations(prev => prev.map(item => ({ ...item, status: 'Connected', lastSync: 'Just now' })))
   }
 
+  // Keyboard Shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -141,62 +103,68 @@ export default function Dashboard() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const disruptionProbability = activeScenario?.disruption.probability ?? 82
+  const etaSlipDays = activeScenario?.predictions.etaSlip ?? 4.2
+  const affectedCorridor = activeScenario?.disruption.affectedArea ?? 'YOKOHAMA MARITIME CORRIDOR'
+  const recommendedRoute = activeScenario?.recommendation.routeTitle ?? 'DIVERT TO KOBE'
+  const lossAvoidedAmount = activeScenario ? (activeScenario.recommendation.lossAvoided / 100000).toFixed(1) : '21.3'
+
   return (
-    <main className="min-h-screen bg-[#f7f7f5] text-[#1d1d1f] selection:bg-[#087ef5] selection:text-white">
+    <main className="min-h-screen bg-[#F7F7F5] text-[#171717] selection:bg-[#1677FF] selection:text-white">
+      
       {/* Top Floating Glass Navigation Header */}
-      <header className="fixed inset-x-4 top-4 z-50 mx-auto flex h-14 max-w-[1600px] items-center justify-between rounded-2xl border border-[#d2d2d7]/70 bg-white/80 px-4 shadow-[0_12px_40px_rgba(0,0,0,.08)] backdrop-blur-2xl md:inset-x-8 md:px-5">
-        <a href="/" className="flex items-center gap-2.5 text-xs font-semibold tracking-[-.02em]">
-          <span className="flex size-6 items-center justify-center rounded-full bg-[#1d1d1f]">
-            <span className="size-1.5 rounded-full bg-white" />
+      <header className="fixed inset-x-4 top-3 z-50 mx-auto flex h-13 max-w-[1600px] items-center justify-between rounded-xl border border-[#E5E7EB] bg-white/90 px-4 shadow-sm backdrop-blur-md md:inset-x-8 md:px-5">
+        <a href="/dashboard" className="flex items-center gap-2.5 text-xs font-semibold tracking-tight">
+          <span className="flex size-5 items-center justify-center rounded-md bg-[#1D1D1F] text-white text-[10px] font-bold">
+            FF
           </span>
-          <span>FLOWFORGE</span>
-          <span className="hidden text-[#86868b] sm:inline font-normal">/ MARITIME DISRUPTION OS</span>
+          <span className="font-semibold text-sm">FLOWFORGE</span>
+          <span className="hidden text-[#6B7280] sm:inline font-normal text-xs font-mono">/ MARITIME OPS</span>
         </a>
 
-        <div className="hidden items-center gap-6 text-[10px] font-semibold tracking-[.14em] text-[#6e6e73] md:flex">
+        {/* Global Navigation Tabs */}
+        <div className="hidden items-center gap-6 text-[11px] font-medium tracking-wider text-[#6B7280] md:flex">
           <button 
             onClick={() => setActiveTab('dashboard')} 
-            className={`pb-0.5 transition ${activeTab === 'dashboard' ? 'text-[#087ef5] font-bold border-b border-[#087ef5]' : 'hover:text-[#1d1d1f]'}`}
+            className={`pb-1 transition ${activeTab === 'dashboard' ? 'text-[#1677FF] font-semibold border-b-2 border-[#1677FF]' : 'hover:text-[#171717]'}`}
           >
             GLOBAL NETWORK
           </button>
           <button 
             onClick={() => setActiveTab('live-operations')} 
-            className={`pb-0.5 transition ${activeTab === 'live-operations' ? 'text-[#087ef5] font-bold border-b border-[#087ef5]' : 'hover:text-[#1d1d1f]'}`}
+            className={`pb-1 transition ${activeTab === 'live-operations' ? 'text-[#1677FF] font-semibold border-b-2 border-[#1677FF]' : 'hover:text-[#171717]'}`}
           >
-            LIVE OPERATIONS
+            LIVE TELEMETRY
           </button>
           <button 
             onClick={() => setActiveTab('reports')} 
-            className={`pb-0.5 transition ${activeTab === 'reports' ? 'text-[#087ef5] font-bold border-b border-[#087ef5]' : 'hover:text-[#1d1d1f]'}`}
+            className={`pb-1 transition ${activeTab === 'reports' ? 'text-[#1677FF] font-semibold border-b-2 border-[#1677FF]' : 'hover:text-[#171717]'}`}
           >
-            REPORTS
+            DECISION AUDIT
           </button>
           <button 
             onClick={() => setActiveTab('decision-agents')} 
-            className={`pb-0.5 transition ${activeTab === 'decision-agents' ? 'text-[#087ef5] font-bold border-b border-[#087ef5]' : 'hover:text-[#1d1d1f]'}`}
+            className={`pb-1 transition ${activeTab === 'decision-agents' ? 'text-[#1677FF] font-semibold border-b-2 border-[#1677FF]' : 'hover:text-[#171717]'}`}
           >
-            DECISION AGENTS
+            AGENT STUDIO
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Right Header Status & Controls */}
+        <div className="flex items-center gap-2.5">
           <button 
             onClick={() => setCommand(true)} 
-            className="hidden items-center gap-2 rounded-lg border border-[#e5e5e7] bg-[#f5f5f7] px-2.5 py-1.5 text-[10px] text-[#86868b] hover:border-[#d2d2d7] sm:flex transition"
+            className="hidden items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F7F7F5] px-2.5 py-1 text-[11px] text-[#6B7280] hover:border-[#D1D5DB] sm:flex transition"
           >
-            <Command className="size-3.5" />⌘K
+            <Command className="size-3" /> ⌘K
           </button>
           
-          <span className="flex items-center gap-1.5 rounded-full bg-[#e8f8ed] px-2.5 py-1 text-[9px] font-medium tracking-[.1em] text-[#34c759]">
-            <span className="size-1.5 rounded-full bg-[#34c759] animate-pulse" />
-            LIVE AIS ACTIVE
-          </span>
+          <StatusBadge label="AIS LIVE" variant="success" size="sm" pulse />
 
           <button 
             onClick={() => setDrawer(v => !v)} 
             aria-label="Toggle dispatch drawer" 
-            className="rounded-full p-1.5 text-[#6e6e73] hover:bg-[#f0f0f0] transition"
+            className="rounded-lg p-1.5 text-[#6B7280] hover:bg-gray-100 transition border border-[#E5E7EB]"
           >
             <PanelRight className="size-4" />
           </button>
@@ -204,426 +172,300 @@ export default function Dashboard() {
       </header>
 
       {/* Main Workspace Container */}
-      <div className="mx-auto flex min-h-screen max-w-[1600px] gap-4 px-4 pb-8 pt-24 md:px-8">
+      <div className="mx-auto flex min-h-screen max-w-[1600px] gap-4 px-4 pb-8 pt-20 md:px-8">
         
         {/* Left Collapsible Navigation Sidebar */}
-        <aside className={`${sidebar ? 'w-60' : 'w-14'} hidden shrink-0 flex-col rounded-[28px] border border-[#d2d2d7] bg-white/75 p-3.5 shadow-[0_12px_40px_rgba(0,0,0,.04)] backdrop-blur-xl transition-all duration-500 md:flex`}>
+        <aside className={`${sidebar ? 'w-56' : 'w-13'} hidden shrink-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-sm transition-all duration-300 md:flex`}>
           <button 
             onClick={() => setSidebar(v => !v)} 
             aria-label="Toggle sidebar" 
-            className="mb-6 flex items-center gap-3 rounded-xl p-2 text-[#6e6e73] hover:bg-[#f5f5f7] transition"
+            className="mb-4 flex items-center gap-2.5 rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F7F7F5] transition"
           >
             {sidebar ? <ChevronLeft className="size-4" /> : <Menu className="size-4" />}
-            {sidebar && <span className="text-[10px] font-semibold tracking-[.14em]">COLLAPSE (⌘B)</span>}
+            {sidebar && <span className="text-[10px] font-semibold tracking-wider text-[#6B7280] font-mono uppercase">COLLAPSE (⌘B)</span>}
           </button>
 
           {sidebar && (
             <>
-              <p className="px-2.5 text-[9px] font-semibold tracking-[.18em] text-[#86868b] uppercase">Workspace</p>
-              <nav className="mt-2.5 space-y-1">
+              <p className="px-2 text-[10px] font-semibold tracking-wider text-[#6B7280] font-mono uppercase">Workspace</p>
+              <nav className="mt-2 space-y-1">
                 <button 
                   onClick={() => setActiveTab('dashboard')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
-                    activeTab === 'dashboard' ? 'bg-[#f0f0f2] text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    activeTab === 'dashboard' ? 'bg-[#F7F7F5] text-[#171717] font-semibold border border-[#E5E7EB]' : 'text-[#6B7280] hover:bg-[#F7F7F5]'
                   }`}
                 >
-                  <Compass className={`size-4 ${activeTab === 'dashboard' ? 'text-[#087ef5]' : ''}`} />
-                  Dashboard
+                  <Compass className={`size-4 ${activeTab === 'dashboard' ? 'text-[#1677FF]' : ''}`} />
+                  Control Room
                 </button>
 
                 <button 
                   onClick={() => setActiveTab('inventory')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                    activeTab === 'inventory' ? 'bg-[#f0f0f2] text-[#1d1d1f] font-semibold shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    activeTab === 'inventory' ? 'bg-[#F7F7F5] text-[#171717] font-semibold border border-[#E5E7EB]' : 'text-[#6B7280] hover:bg-[#F7F7F5]'
                   }`}
                 >
-                  <Box className={`size-4 ${activeTab === 'inventory' ? 'text-[#087ef5]' : ''}`} />
+                  <Box className={`size-4 ${activeTab === 'inventory' ? 'text-[#1677FF]' : ''}`} />
                   Inventory
                 </button>
 
                 <button 
                   onClick={() => setActiveTab('logistics')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                    activeTab === 'logistics' ? 'bg-[#f0f0f2] text-[#1d1d1f] font-semibold shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    activeTab === 'logistics' ? 'bg-[#F7F7F5] text-[#171717] font-semibold border border-[#E5E7EB]' : 'text-[#6B7280] hover:bg-[#F7F7F5]'
                   }`}
                 >
-                  <Ship className={`size-4 ${activeTab === 'logistics' ? 'text-[#087ef5]' : ''}`} />
-                  Logistics & Fleet <span className="ml-auto rounded-full bg-[#f0f0f2] px-2 py-0.5 text-[9px] font-semibold">{shipments.length}</span>
+                  <Ship className={`size-4 ${activeTab === 'logistics' ? 'text-[#1677FF]' : ''}`} />
+                  Logistics & Fleet <span className="ml-auto rounded bg-gray-100 px-1.5 py-0.2 text-[10px] font-mono font-medium">{shipments.length}</span>
                 </button>
 
                 <button 
                   onClick={() => setActiveTab('suppliers')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                    activeTab === 'suppliers' ? 'bg-[#f0f0f2] text-[#1d1d1f] font-semibold shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    activeTab === 'suppliers' ? 'bg-[#F7F7F5] text-[#171717] font-semibold border border-[#E5E7EB]' : 'text-[#6B7280] hover:bg-[#F7F7F5]'
                   }`}
                 >
-                  <Building2 className={`size-4 ${activeTab === 'suppliers' ? 'text-[#087ef5]' : ''}`} />
-                  Suppliers
-                </button>
-
-                <button 
-                  onClick={() => setActiveTab('users')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                    activeTab === 'users' ? 'bg-[#f0f0f2] text-[#1d1d1f] font-semibold shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
-                  }`}
-                >
-                  <Users className={`size-4 ${activeTab === 'users' ? 'text-[#087ef5]' : ''}`} />
-                  Users & Access
+                  <Building2 className={`size-4 ${activeTab === 'suppliers' ? 'text-[#1677FF]' : ''}`} />
+                  Suppliers & Ports
                 </button>
 
                 <button 
                   onClick={() => setActiveTab('automation')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                    activeTab === 'automation' ? 'bg-[#f0f0f2] text-[#1d1d1f] font-semibold shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    activeTab === 'automation' ? 'bg-[#F7F7F5] text-[#171717] font-semibold border border-[#E5E7EB]' : 'text-[#6B7280] hover:bg-[#F7F7F5]'
                   }`}
                 >
-                  <Sliders className={`size-4 ${activeTab === 'automation' ? 'text-[#087ef5]' : ''}`} />
-                  Automation
+                  <Sliders className={`size-4 ${activeTab === 'automation' ? 'text-[#1677FF]' : ''}`} />
+                  Automation & HITL
                 </button>
 
                 <button 
                   onClick={() => setActiveTab('integrations')}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium transition ${
-                    activeTab === 'integrations' ? 'bg-[#f0f0f2] text-[#1d1d1f] font-semibold shadow-sm' : 'text-[#6e6e73] hover:bg-[#f5f5f7]'
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                    activeTab === 'integrations' ? 'bg-[#F7F7F5] text-[#171717] font-semibold border border-[#E5E7EB]' : 'text-[#6B7280] hover:bg-[#F7F7F5]'
                   }`}
                 >
-                  <Cpu className={`size-4 ${activeTab === 'integrations' ? 'text-[#087ef5]' : ''}`} />
+                  <Cpu className={`size-4 ${activeTab === 'integrations' ? 'text-[#1677FF]' : ''}`} />
                   Integrations
                 </button>
               </nav>
 
-              <p className="mt-8 px-2.5 text-[9px] font-semibold tracking-[.18em] text-[#86868b] uppercase">Decision Tools</p>
-              <nav className="mt-2.5 space-y-1">
-                <button 
-                  onClick={() => setSimulation(v => !v)} 
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-medium text-[#6e6e73] hover:bg-[#f5f5f7] transition"
+              <p className="mt-6 px-2 text-[10px] font-semibold tracking-wider text-[#6B7280] font-mono uppercase">Decision Tools</p>
+              <nav className="mt-2 space-y-1">
+                <a 
+                  href="/scenarios/new"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#171717] hover:bg-[#F7F7F5] transition"
                 >
-                  <Zap className="size-4 text-[#ff9f0a]" />
-                  What-If Simulation
-                </button>
-                <button 
-                  onClick={() => setDrawer(true)} 
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-medium text-[#6e6e73] hover:bg-[#f5f5f7] transition"
+                  <span className="flex size-4 items-center justify-center rounded bg-[#1D1D1F] text-white text-[10px] leading-none">+</span>
+                  Create Scenario
+                </a>
+                <a 
+                  href="/scenarios"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#6B7280] hover:bg-[#F7F7F5] transition"
                 >
-                  <Send className="size-4 text-[#087ef5]" />
-                  Port Dispatch Emailer
-                </button>
+                  <History className="size-4 text-[#6B7280]" />
+                  Scenario History
+                </a>
               </nav>
 
-              <div className="mt-auto rounded-2xl border border-[#e5e5e7] bg-[#fafaf9] p-3">
+              <div className="mt-auto rounded-xl border border-[#E5E7EB] bg-[#F7F7F5] p-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <div className="size-2 rounded-full bg-[#34c759] animate-ping" />
-                  <p className="text-[10px] font-semibold text-[#1d1d1f]">PostgreSQL Sync Active</p>
+                  <span className="size-2 rounded-full bg-[#16A34A] animate-ping" />
+                  <p className="text-[11px] font-semibold text-[#171717]">Relational Schema Synced</p>
                 </div>
-                <p className="mt-1 text-[9px] text-[#86868b]">SQLAlchemy 2.0 ORM · Alembic</p>
+                <p className="mt-0.5 text-[10px] text-[#6B7280]">SQLAlchemy 2.0 • PostgreSQL</p>
               </div>
             </>
           )}
         </aside>
 
         {/* Center Canvas Section */}
-        <section className="flex min-w-0 flex-1 flex-col gap-5">
+        <section className="flex min-w-0 flex-1 flex-col gap-4">
           
           {/* Main Dashboard View */}
           {activeTab === 'dashboard' && (
             <>
-              {/* Header Row with Title */}
+              {/* Operational Header Bar */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between px-1">
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[.2em] text-[#087ef5] uppercase">OPERATIONS COMMAND CENTER</p>
-                  <h1 className="mt-1.5 text-3xl font-semibold tracking-[-.06em] text-[#1d1d1f] md:text-5xl">Good morning, Alex.</h1>
-                  <p className="mt-1.5 text-sm text-[#6e6e73]">Jawaharlal Nehru (Mumbai) ➔ Port of Yokohama · Active Maritime Exception Corridor</p>
+                  <span className="text-[10px] font-semibold tracking-wider text-[#1677FF] uppercase font-mono">
+                    MARITIME DISRUPTION CONTROL ROOM
+                  </span>
+                  <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#171717] md:text-3xl">
+                    Operations Overview
+                  </h1>
+                  <p className="mt-1 text-xs text-[#6B7280]">
+                    {activeScenario 
+                      ? `${activeScenario.currentRoute.path[0]} → ${activeScenario.currentRoute.path[1]}` 
+                      : 'Jawaharlal Nehru (Mumbai) → Port of Yokohama'} • Active Disruption Recovery Corridor
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                  <a 
+                    href="/scenarios/new" 
+                    className="flex items-center gap-2 rounded-lg bg-[#1D1D1F] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-black transition"
+                  >
+                    <span>+ Create Scenario</span>
+                  </a>
                 </div>
               </div>
 
-              {/* Autonomous Multi-Agent Operational Command Section */}
-              <div className="relative rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,.08)]">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6 border-b border-[#e5e5e7] pb-4">
+              {/* 1. Active Disruption Overview Banner */}
+              <div className="rounded-xl border border-red-200/80 bg-red-50/40 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex size-9 items-center justify-center rounded-lg bg-red-100 text-[#EF4444] shrink-0 border border-red-200">
+                    <AlertTriangle className="size-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-sm font-semibold text-[#171717]">
+                        Active Exception: {activeScenario?.disruption.type || 'Cyclone Anomaly'} along {affectedCorridor}
+                      </h2>
+                      <StatusBadge label={`${disruptionProbability}% RISK`} variant="danger" size="sm" pulse />
+                    </div>
+                    <p className="text-xs text-[#6B7280] mt-1">
+                      Satellite AIS & Open-Meteo radar detected 4.8m wave swell and 52 km/h wind shear. Schedule slip estimated at +{etaSlipDays} days.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 self-end md:self-auto shrink-0">
+                  <a 
+                    href={`/scenarios/${activeScenario?.id || 'SC-892104'}?skipAnimation=true`}
+                    className="flex items-center gap-1.5 rounded-lg bg-white border border-[#E5E7EB] px-3.5 py-1.5 text-xs font-semibold text-[#171717] hover:bg-gray-50 transition shadow-sm"
+                  >
+                    Inspect Recovery Plan <ArrowRight className="size-3 text-[#1677FF]" />
+                  </a>
+                </div>
+              </div>
+
+              {/* 2. Key Metric Telemetry Cards */}
+              <div className="grid gap-3.5 sm:grid-cols-3">
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+                  <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">PRIMARY VESSEL TELEMETRY</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-[#171717]">18.2 Knots</p>
+                  <p className="mt-1 text-xs text-[#16A34A] font-medium">065° heading • AIS Class A Lock Verified</p>
+                </div>
+
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+                  <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">CORRIDOR DISRUPTION PROBABILITY</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-[#F59E0B]">{disruptionProbability}%</p>
+                  <p className="mt-1 text-xs text-[#6B7280]">XGBoost ML Classifier inference</p>
+                </div>
+
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+                  <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">ESTIMATED SCHEDULE SLIP</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-[#EF4444]">+{etaSlipDays} Days</p>
+                  <p className="mt-1 text-xs text-[#6B7280]">LightGBM delay regressor calculation</p>
+                </div>
+              </div>
+
+              {/* 3. The FlowForge 9-Agent Decision Pipeline Card */}
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#F3F4F6] pb-3 mb-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-7 items-center justify-center rounded-lg bg-[#1d1d1f] text-white">
-                      <Sparkles className="size-4 text-[#087ef5]" />
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-[#1D1D1F] text-white">
+                      <Sparkles className="size-3.5 text-[#1677FF]" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold tracking-tight text-[#1d1d1f]">Autonomous Decision Agents Command Grid</h3>
-                      <p className="text-[10px] text-[#86868b]">Real-time cooperative AI agent loop evaluating maritime routes and inventory impact</p>
+                      <h3 className="text-sm font-semibold text-[#171717]">Autonomous Decision Pipeline Traces</h3>
+                      <p className="text-[11px] text-[#6B7280]">Real-time cooperative AI agents evaluating nautical routes, port dwell, and buffer stockouts.</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-[#e8f8ed] px-2.5 py-1 text-[9px] font-semibold text-[#34c759] flex items-center gap-1.5">
-                      <span className="size-1.5 rounded-full bg-[#34c759] animate-ping" />
-                      9 AGENTS ACTIVE & SYNCED
-                    </span>
-                  </div>
+
+                  <StatusBadge label="9 AGENTS SYNCED" variant="success" size="sm" pulse />
                 </div>
 
-                {/* Main Content Area with Absolute Top-Right Floating 3D Globe */}
-                <div className="relative min-h-[300px]">
-                  
-                  {/* Left: Active Agent Traces & Pipeline Flow */}
-                  <div className="space-y-3 lg:pr-52">
-                    <p className="text-[10px] font-bold tracking-[.16em] text-[#86868b] uppercase">LIVE AGENT INFERENCE & EVENT BUS</p>
-                    
-                    <div className="space-y-2.5">
-                      <div className="flex items-start gap-3 rounded-2xl bg-[#fafaf9] p-3.5 border border-[#e5e5e7] hover:border-[#087ef5] transition">
-                        <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[#087ef5]/10 text-[#087ef5] font-mono text-[10px] font-bold">
-                          01
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-semibold text-[#1d1d1f]">Risk Detection Agent</h4>
-                            <span className="text-[8px] font-semibold bg-[#e8f8ed] text-[#34c759] px-2 py-0.5 rounded">INGESTING AIS</span>
-                          </div>
-                          <p className="text-[11px] text-[#6e6e73] mt-0.5">Satellite AIS telemetry stream ingested. 2.8m swell anomaly detected along Mumbai-Yokohama corridor.</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3 rounded-2xl bg-[#fafaf9] p-3.5 border border-[#e5e5e7] hover:border-[#087ef5] transition">
-                        <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[#ff9f0a]/10 text-[#ff9f0a] font-mono text-[10px] font-bold">
-                          02
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-semibold text-[#1d1d1f]">Shipment Disruption Predictor (XGBoost)</h4>
-                            <span className="text-[8px] font-semibold bg-[#ffebe8] text-[#ff3b30] px-2 py-0.5 rounded">82% DISRUPTED</span>
-                          </div>
-                          <p className="text-[11px] text-[#6e6e73] mt-0.5">ML model inference finished in 18ms. High probability of vessel speed degradation and severe schedule slip.</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3 rounded-2xl bg-[#fafaf9] p-3.5 border border-[#e5e5e7] hover:border-[#087ef5] transition">
-                        <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[#087ef5]/10 text-[#087ef5] font-mono text-[10px] font-bold">
-                          07
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-semibold text-[#1d1d1f]">Route Optimization Agent (OR-Tools CP-SAT)</h4>
-                            <span className="text-[8px] font-semibold bg-[#f0f0f2] text-[#087ef5] px-2 py-0.5 rounded">3 SOLVED ROUTES</span>
-                          </div>
-                          <p className="text-[11px] text-[#6e6e73] mt-0.5">Mathematical solver evaluated 5,000 nautical miles. Scenario B (South bypass) optimal with $42K net savings.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2">
-                      <span className="text-[10px] text-[#86868b]">Supervisor Loop Latency: <strong>42ms</strong></span>
-                      <button 
-                        onClick={() => setActiveTab('decision-agents')}
-                        className="text-xs font-semibold text-[#087ef5] hover:underline flex items-center gap-1"
-                      >
-                        Open Full 9-Agent Studio <ArrowRight className="size-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom Floating Telemetry Pills */}
-                <div className="mt-5 flex flex-wrap gap-2 text-[9px] tracking-[.1em] border-t border-[#f0f0f2] pt-4">
-                  <span className="flex items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3.5 py-1.5 font-medium text-[#466274]">
-                    <span className="size-1.5 rounded-full bg-[#34c759]" /> AIS LIVE · 18.2 KNOTS · HEADING 065°
-                  </span>
-                  <span className="flex items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3.5 py-1.5 font-medium text-[#466274]">
-                    <Waves className="size-3 text-[#087ef5]" /> WAVE 2.1M
-                  </span>
-                  <span className="flex items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3.5 py-1.5 font-medium text-[#466274]">
-                    <Wind className="size-3 text-[#087ef5]" /> WIND GUSTS 32 KM/H
-                  </span>
-                  <span className="flex items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3.5 py-1.5 font-medium text-[#466274]">
-                    <ShieldCheck className="size-3 text-[#34c759]" /> SUPERVISOR AUTO-DISPATCH ACTIVE
-                  </span>
-                </div>
-              </div>
-
-              {/* Key Metric Telemetry Cards */}
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-                  <p className="text-[10px] font-semibold tracking-[.13em] text-[#86868b] uppercase">LIVE FLEET VESSEL</p>
-                  <p className="mt-2.5 text-3xl font-medium tracking-[-.06em] text-[#1d1d1f]">18.2 kn</p>
-                  <p className="mt-1.5 text-xs text-[#34c759] font-medium">065° heading · AIS live Open-Meteo sync</p>
-                </div>
-
-                <div className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-                  <p className="text-[10px] font-semibold tracking-[.13em] text-[#86868b] uppercase">YOKOHAMA PORT RISK</p>
-                  <p className="mt-2.5 text-3xl font-medium tracking-[-.06em] text-[#ff9f0a]">82%</p>
-                  <p className="mt-1.5 text-xs text-[#ff9f0a] font-medium">ML Model 3 · 74% congestion · 31h dwell</p>
-                </div>
-
-                <div className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-                  <p className="text-[10px] font-semibold tracking-[.13em] text-[#86868b] uppercase">CORRIDOR ETA SLIP</p>
-                  <p className="mt-2.5 text-3xl font-medium tracking-[-.06em] text-[#ff3b30]">+4.2d</p>
-                  <p className="mt-1.5 text-xs text-[#ff3b30] font-medium">ML Model 2 (LightGBM) schedule slip</p>
-                </div>
-              </div>
-
-              {/* The FlowForge 9-Agent Decision Intelligence Pipeline Card */}
-              <div className="grid gap-5 rounded-[28px] border border-[#d2d2d7] bg-white/85 p-6 shadow-[0_12px_40px_rgba(0,0,0,.04)] backdrop-blur-xl">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#e5e5e7] pb-4">
-                  <div>
-                    <p className="text-[10px] font-bold tracking-[.18em] text-[#087ef5] uppercase">AUTONOMOUS MULTI-AGENT SYSTEM</p>
-                    <h2 className="mt-1 text-2xl font-semibold tracking-[-.05em] text-[#1d1d1f]">9-Agent Decision Pipeline</h2>
-                  </div>
-                  <Status text={simulation ? 'DIGITAL TWIN SIMULATION ACTIVE' : 'LIVE PIPELINE OPERATIONAL'} />
-                </div>
-
+                {/* Agent Cards Grid */}
                 <div className="grid gap-3 md:grid-cols-3">
-                  {pipelineAgents.map((agent) => (
+                  {decisionAgents.slice(0, 6).map((agent) => (
                     <div 
-                      key={agent.step} 
-                      className="rounded-2xl border border-[#e5e5e7] bg-[#fafaf9] p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#d2d2d7]"
+                      key={agent.id}
+                      className="rounded-lg border border-[#E5E7EB] bg-[#F7F7F5] p-3.5 hover:border-[#D1D5DB] transition"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] font-bold text-[#087ef5]">{agent.step}</span>
-                        <span className="rounded px-1.5 py-0.5 text-[8px] font-semibold bg-[#e5e5e7] text-[#425466]">
-                          {agent.type}
+                        <span className="font-mono text-[10px] font-semibold text-[#1677FF]">
+                          STEP {agent.stepNumber}
+                        </span>
+                        <span className="font-mono text-[9px] text-[#6B7280] font-medium">
+                          {agent.confidencePercent}% conf
                         </span>
                       </div>
 
-                      <p className="mt-3 text-xs font-semibold text-[#1d1d1f]">{agent.name}</p>
-                      <p className="mt-1.5 text-[11px] leading-4 text-[#6e6e73]">{agent.detail}</p>
+                      <h4 className="mt-2 text-xs font-semibold text-[#171717]">{agent.name}</h4>
+                      <p className="mt-1 text-[11px] text-[#6B7280] leading-relaxed line-clamp-2">
+                        {agent.output}
+                      </p>
                     </div>
                   ))}
                 </div>
 
                 {/* Supervisor Executive Action Pill */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1d1d1f] p-4 text-white shadow-lg">
-                  <div className="flex items-center gap-3">
-                    <ShieldCheck className="size-5 text-[#34c759]" />
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#1D1D1F] p-3.5 text-white shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="size-4 text-[#16A34A] shrink-0" />
                     <span className="text-xs font-medium">
-                      <strong>Supervisor Recommendation:</strong> Auto-approved Scenario B (Reroute). Net financial exposure reduced by 63% ($42K saved).
+                      <strong>Supervisor Decision:</strong> {recommendedRoute}. Net loss avoided: ₹{lossAvoidedAmount}L.
                     </span>
                   </div>
 
-                  <button 
-                    onClick={() => setSimulation(true)} 
-                    className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[10px] font-semibold tracking-[.1em] text-[#1d1d1f] hover:bg-[#f0f0f0] transition"
+                  <a 
+                    href={`/scenarios/${activeScenario?.id || 'SC-892104'}?skipAnimation=true`}
+                    className="flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-[11px] font-semibold text-[#171717] hover:bg-gray-100 transition"
                   >
-                    RUN DIGITAL TWIN <Zap className="size-3 text-[#087ef5]" />
-                  </button>
+                    View Decision Evidence <ArrowRight className="size-3 text-[#1677FF]" />
+                  </a>
                 </div>
               </div>
 
-              {/* Inventory Trends & Live Operations Activities */}
-              <div className="grid gap-5 md:grid-cols-[1.2fr_.8fr]">
-                {/* Inventory Trends Line Graph */}
-                <div className="rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <p className="text-[10px] font-semibold tracking-[.16em] text-[#86868b] uppercase">INVENTORY TRENDS</p>
-                      <h3 className="mt-1 text-lg font-semibold tracking-tight text-[#1d1d1f]">Monthly Stock Turnover & Flow</h3>
-                    </div>
-                    <div className="flex items-center gap-3 text-[10px] font-medium text-[#6e6e73]">
-                      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#1d1d1f]" /> Line 01 (Auto)</span>
-                      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#fca5a5]" /> Line 02 (Electronics)</span>
-                      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#fde047]" /> Line 03 (Pharma)</span>
-                    </div>
-                  </div>
-
-                  {/* Minimalist SVG Smooth Wave Chart */}
-                  <div className="relative h-48 w-full">
-                    <svg viewBox="0 0 500 150" className="size-full overflow-visible" preserveAspectRatio="none">
-                      <line x1="0" y1="30" x2="500" y2="30" stroke="#f1f1f3" strokeWidth="1" />
-                      <line x1="0" y1="75" x2="500" y2="75" stroke="#f1f1f3" strokeWidth="1" />
-                      <line x1="0" y1="120" x2="500" y2="120" stroke="#f1f1f3" strokeWidth="1" />
-
-                      <path d="M0,110 C50,90 100,130 150,115 C200,100 250,50 300,70 C350,90 400,60 450,105 L500,85" fill="none" stroke="#fde047" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
-                      <path d="M0,90 C50,70 100,120 150,100 C200,80 250,35 300,55 C350,75 400,35 450,90 L500,70" fill="none" stroke="#fca5a5" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
-                      <path d="M0,80 C50,60 100,110 150,85 C200,65 250,20 300,40 C350,65 400,20 450,80 L500,60" fill="none" stroke="#1d1d1f" strokeWidth="3.5" strokeLinecap="round" />
-                    </svg>
-
-                    <div className="mt-2 flex justify-between text-[9px] font-medium text-[#86868b]">
-                      {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(m => (
-                        <span key={m}>{m}</span>
-                      ))}
-                    </div>
-                  </div>
+              {/* 4. Recent Supply Chain Activities Feed */}
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-3 border-b border-[#F3F4F6] pb-2.5">
+                  <span className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">RECENT OPERATIONAL EVENTS</span>
+                  <span className="text-[11px] text-[#6B7280]">Real-time event bus</span>
                 </div>
 
-                {/* Recent Supply Chain Activities */}
-                <div className="rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <p className="text-[10px] font-semibold tracking-[.16em] text-[#86868b] uppercase">RECENT ACTIVITIES</p>
-                    <div className="text-right">
-                      <span className="text-[10px] text-[#86868b]">Total Filtered Cost</span>
-                      <p className="text-sm font-semibold text-[#1d1d1f]">$21,049.00 <span className="text-[9px] font-normal text-[#34c759]">● On track</span></p>
+                <div className="space-y-2.5 text-xs">
+                  <div className="flex items-start gap-3 rounded-lg bg-[#F7F7F5] p-3 border border-[#E5E7EB]">
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-blue-50 border border-blue-200 text-[#1677FF] shrink-0">
+                      <Ship className="size-3.5" />
                     </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-[#171717]">New Sea Voyage Registered</p>
+                      <p className="text-[11px] text-[#6B7280]">Shipment #SH-2051 scheduled for Mumbai → Yokohama transit.</p>
+                    </div>
+                    <span className="text-[10px] text-[#6B7280] font-mono">Just now</span>
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3 rounded-2xl bg-[#fafaf9] p-3 border border-[#e5e5e7]">
-                      <div className="flex size-7 items-center justify-center rounded-full bg-[#087ef5]/10 text-[#087ef5]">
-                        <Ship className="size-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-[#1d1d1f]">New shipment created</p>
-                        <p className="text-[10px] text-[#6e6e73]">Order #12345 has been shipped to New York</p>
-                      </div>
-                      <span className="text-[9px] text-[#86868b]">2h ago</span>
+                  <div className="flex items-start gap-3 rounded-lg bg-[#F7F7F5] p-3 border border-[#E5E7EB]">
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200 text-[#16A34A] shrink-0">
+                      <CheckCircle2 className="size-3.5" />
                     </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-[#171717]">Satellite AIS Telemetry Synced</p>
+                      <p className="text-[11px] text-[#6B7280]">MV Tokyo Express transponder locked at 18.923° N, 72.831° E.</p>
+                    </div>
+                    <span className="text-[10px] text-[#6B7280] font-mono">32s ago</span>
+                  </div>
 
-                    <div className="flex items-start gap-3 rounded-2xl bg-[#fafaf9] p-3 border border-[#e5e5e7]">
-                      <div className="flex size-7 items-center justify-center rounded-full bg-[#ff9f0a]/10 text-[#ff9f0a]">
-                        <AlertTriangle className="size-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-[#1d1d1f]">Low stock alert</p>
-                        <p className="text-[10px] text-[#6e6e73]">Product SKU-789 is running low (Mumbai hub)</p>
-                      </div>
-                      <span className="text-[9px] text-[#86868b]">4h ago</span>
+                  <div className="flex items-start gap-3 rounded-lg bg-[#F7F7F5] p-3 border border-[#E5E7EB]">
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-amber-50 border border-amber-200 text-[#F59E0B] shrink-0">
+                      <AlertTriangle className="size-3.5" />
                     </div>
-
-                    <div className="flex items-start gap-3 rounded-2xl bg-[#fafaf9] p-3 border border-[#e5e5e7]">
-                      <div className="flex size-7 items-center justify-center rounded-full bg-[#34c759]/10 text-[#34c759]">
-                        <CheckCircle2 className="size-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-[#1d1d1f]">New supplier approved</p>
-                        <p className="text-[10px] text-[#6e6e73]">Global Electronics Ltd. has been verified</p>
-                      </div>
-                      <span className="text-[9px] text-[#86868b]">6h ago</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-[#171717]">Marine Radar Anomaly Logged</p>
+                      <p className="text-[11px] text-[#6B7280]">Open-Meteo flagged 4.8m wave swell in the Pacific northern approach.</p>
                     </div>
+                    <span className="text-[10px] text-[#6B7280] font-mono">5m ago</span>
                   </div>
                 </div>
               </div>
 
-              {/* Manifest Breakdown & Financial Cost Donut Charts */}
-              <div className="grid gap-5 md:grid-cols-[1.1fr_.9fr]">
-                <div className="rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold tracking-[.16em] text-[#86868b] uppercase">MANIFEST BREAKDOWN</p>
-                      <h2 className="mt-1 text-2xl font-semibold tracking-[-.05em] text-[#1d1d1f]">4,200 TEUs</h2>
-                    </div>
-                    <Box className="size-5 text-[#087ef5]" />
-                  </div>
-
-                  <p className="mt-1.5 text-xs text-[#6e6e73]">$35.2M USD total cargo value · Automotive $14.8M · Consumer Electronics $20.4M</p>
-
-                  <div className="mt-5 flex items-center gap-6">
-                    <Donut value="42%" label="AUTO" color="#087ef5" />
-                    <div className="space-y-2 text-[10px] text-[#6e6e73]">
-                      <p className="flex items-center"><span className="mr-2 inline-block size-2 rounded-full bg-[#087ef5]" />Automotive parts (42%)</p>
-                      <p className="flex items-center"><span className="mr-2 inline-block size-2 rounded-full bg-[#34c759]" />Consumer electronics (35%)</p>
-                      <p className="flex items-center"><span className="mr-2 inline-block size-2 rounded-full bg-[#ff9f0a]" />Pharmaceuticals (15%)</p>
-                      <p className="flex items-center"><span className="mr-2 inline-block size-2 rounded-full bg-[#86868b]" />Machinery (8%)</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-sm">
-                  <p className="text-[10px] font-semibold tracking-[.16em] text-[#86868b] uppercase">COST & LOSS DISTRIBUTION</p>
-                  <div className="mt-5 flex items-center gap-6">
-                    <Donut value="$42K" label="RISK" color="#ff9f0a" />
-                    <div className="space-y-2.5 text-[10px] text-[#6e6e73]">
-                      <p className="flex justify-between gap-6"><span>Fuel Delta</span> <strong className="text-[#1d1d1f]">$18,000</strong></p>
-                      <p className="flex justify-between gap-6"><span>Port Congestion Surcharge</span> <strong className="text-[#1d1d1f]">$12,000</strong></p>
-                      <p className="flex justify-between gap-6"><span>Cargo Stockout Buffer</span> <strong className="text-[#1d1d1f]">$12,000</strong></p>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </>
           )}
 
-          {/* Inventory Workspace View */}
+          {/* Tab Views */}
           {activeTab === 'inventory' && (
             <InventoryView 
               items={inventory} 
@@ -632,16 +474,14 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Logistics Workspace View */}
           {activeTab === 'logistics' && (
             <LogisticsView 
               shipments={shipments} 
-              onSelectShipment={(s) => console.log('Selected voyage:', s)} 
+              onSelectShipment={(s) => console.log('Selected shipment:', s)} 
               onCreateShipment={handleCreateShipment} 
             />
           )}
 
-          {/* Suppliers Workspace View */}
           {activeTab === 'suppliers' && (
             <SuppliersView 
               suppliers={suppliers} 
@@ -649,15 +489,6 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Users Workspace View */}
-          {activeTab === 'users' && (
-            <UsersView 
-              users={users} 
-              onAddUser={handleAddUser} 
-            />
-          )}
-
-          {/* Automation Workspace View */}
           {activeTab === 'automation' && (
             <AutomationView 
               rules={automations} 
@@ -665,7 +496,6 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Integrations Workspace View */}
           {activeTab === 'integrations' && (
             <IntegrationsView 
               integrations={integrations} 
@@ -673,179 +503,77 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Top Header - Live Operations View */}
           {activeTab === 'live-operations' && (
             <LiveOperationsView />
           )}
 
-          {/* Top Header - Reports View */}
           {activeTab === 'reports' && (
             <ReportsView />
           )}
 
-          {/* Top Header - Decision Agents View */}
           {activeTab === 'decision-agents' && (
             <DecisionAgentsView />
           )}
 
         </section>
 
-        {/* Right-Side Auxiliary Dispatch & Live Brief Drawer */}
+        {/* Right-Side Reusable Dispatch Drawer */}
         {drawer && (
-          <aside className="fixed inset-x-4 bottom-4 z-40 max-h-[calc(100vh-7rem)] overflow-auto rounded-[28px] border border-[#d2d2d7] bg-white/92 p-5 shadow-[0_20px_60px_rgba(0,0,0,.14)] backdrop-blur-2xl md:static md:block md:w-[330px] md:shrink-0 md:rounded-[28px] md:p-5">
-            <div className="flex items-center justify-between border-b border-[#e5e5e7] pb-3">
-              <div>
-                <p className="text-[10px] font-bold tracking-[.18em] text-[#087ef5] uppercase">DISPATCH PANE</p>
-                <h2 className="mt-1 text-xl font-semibold tracking-[-.05em] text-[#1d1d1f]">Live Brief</h2>
-              </div>
-              <button 
-                onClick={() => setDrawer(false)} 
-                aria-label="Close drawer" 
-                className="rounded-full p-2 text-[#86868b] hover:bg-[#f5f5f7] transition"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            {/* 3D Earth Globe Widget in the Rightmost Column */}
-            <div className="mt-4 rounded-2xl border border-[#e5e5e7] bg-[#fafaf9] p-3.5 shadow-sm">
-              <div className="flex items-center justify-between px-1 mb-1">
-                <span className="text-[8px] font-semibold tracking-[.14em] text-[#087ef5] uppercase">3D Earth Corridors</span>
-                <span className="text-[7px] text-[#86868b] font-medium">Scroll to Zoom</span>
-              </div>
-              <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-white border border-[#e5e5e7]/60">
-                <Globe
-                  markers={globeMarkers}
-                  arcs={globeArcs}
-                  markerColor={[0.03, 0.52, 1]}
-                  baseColor={[1, 1, 1]}
-                  arcColor={[0.03, 0.52, 1]}
-                  glowColor={[0.92, 0.95, 1]}
-                  dark={0}
-                  speed={0.005}
-                />
-              </div>
-              <button
-                onClick={() => setActiveTab('suppliers')}
-                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#087ef5] py-2 text-[10px] font-semibold text-white shadow-sm hover:bg-[#076ecf] transition"
-              >
-                <MapPin className="size-3" /> Track Shipment (2D Map)
-              </button>
-            </div>
-
-            {/* Target Port Alert Card */}
-            <div className="mt-4 rounded-2xl bg-[#f5f5f7] p-4 border border-[#e5e5e7]">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-semibold tracking-[.14em] text-[#6e6e73]">YOKOHAMA PORT</span>
-                <span className="text-[9px] font-bold text-[#ff3b30] bg-[#ffebe8] px-2 py-0.5 rounded-full">AT RISK</span>
-              </div>
-              <p className="mt-3 text-2xl font-semibold tracking-[-.06em] text-[#1d1d1f]">82%</p>
-              <p className="text-xs text-[#86868b]">Disruption probability</p>
-              
-              <button 
-                onClick={() => setSimulation(true)} 
-                className="mt-4 flex w-full items-center justify-between rounded-full bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white hover:bg-black transition"
-              >
-                RUN SIMULATION <Zap className="size-3.5 text-[#ff9f0a]" />
-              </button>
-            </div>
-
-            {/* Network Layers Toggles */}
-            <div className="mt-6">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold tracking-[.15em] text-[#86868b] uppercase">Network Layers</p>
-                <Layers3 className="size-4 text-[#86868b]" />
-              </div>
-              <div className="mt-3 space-y-2">
-                {['VESSELS', 'PORTS', 'ROUTES'].map(layer => (
-                  <button 
-                    key={layer} 
-                    onClick={() => toggleLayer(layer)} 
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium hover:bg-[#f5f5f7] transition"
-                  >
-                    <span className={`size-2 rounded-full ${layers.includes(layer) ? 'bg-[#087ef5]' : 'bg-[#d2d2d7]'}`} />
-                    {layer}
-                    <span className="ml-auto text-[9px] font-semibold text-[#86868b]">{layers.includes(layer) ? 'ON' : 'OFF'}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Recent Manifests Feed */}
-            <div className="mt-6">
-              <p className="text-[10px] font-semibold tracking-[.15em] text-[#86868b] uppercase">Recent Manifests</p>
-              <div className="mt-3 space-y-2">
-                {[
-                  ['MF-2048', 'Consumer Electronics', '$8.2M', 'ON TRACK'],
-                  ['MF-2049', 'Automotive Parts', '$4.8M', 'AT RISK'],
-                ].map(item => (
-                  <div key={item[0]} className="rounded-xl bg-[#f5f5f7] p-3 border border-[#e5e5e7]">
-                    <div className="flex justify-between text-[10px] font-semibold">
-                      <span className="text-[#1d1d1f]">{item[0]}</span>
-                      <span className={item[3] === 'AT RISK' ? 'text-[#ff9f0a]' : 'text-[#34c759]'}>{item[3]}</span>
-                    </div>
-                    <p className="mt-1 text-[10px] text-[#6e6e73]">{item[1]} · {item[2]}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Port Authority Automated Dispatch Notice */}
-            <div className="mt-6 rounded-2xl border border-[#e5e5e7] p-4 bg-[#fafaf9]">
-              <p className="text-[10px] font-semibold tracking-[.14em] text-[#86868b] uppercase">Port Authority Dispatch</p>
-              <p className="mt-2 text-xs leading-5 text-[#6e6e73]">
-                <strong>Harbor Master, Yokohama:</strong> FlowForge predicts a 4.2 day slip. Scenario B reduces expected financial loss by 63%.
-              </p>
-              <button 
-                onClick={() => alert('✅ Official Notice Dispatched to Port Authority of Yokohama Harbor Master (EDI & SMTP).')}
-                className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#087ef5] hover:underline"
-              >
-                <Send className="size-3.5" />
-                Send Dispatch Email
-              </button>
-            </div>
-          </aside>
+          <div className="fixed inset-x-4 bottom-4 z-40 md:static md:block md:w-[320px]">
+            <DispatchPane
+              onClose={() => setDrawer(false)}
+              activeScenario={activeScenario}
+              onNavigateToMap={() => setActiveTab('suppliers')}
+              layers={layers}
+              onToggleLayer={toggleLayer}
+            />
+          </div>
         )}
       </div>
 
-      {/* Command Palette (⌘K) */}
+      {/* Command Palette (⌘K) Modal */}
       {command && (
         <div 
-          className="fixed inset-0 z-[70] flex items-start justify-center bg-black/25 px-4 pt-24 backdrop-blur-sm" 
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-20 backdrop-blur-sm p-4"
           onClick={() => setCommand(false)}
         >
           <div 
-            className="w-full max-w-lg rounded-2xl border border-[#d2d2d7] bg-white p-2.5 shadow-2xl" 
-            onClick={e => e.stopPropagation()}
+            onClick={e => e.stopPropagation()} 
+            className="w-full max-w-lg rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-2xl"
           >
-            <div className="flex items-center gap-3 border-b border-[#e5e5e7] px-4 py-3 text-sm text-[#86868b]">
-              <Search className="size-4" />
+            <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-3 px-2">
+              <Command className="size-4 text-[#6B7280]" />
               <input 
-                autoFocus 
-                className="min-w-0 flex-1 bg-transparent text-[#1d1d1f] placeholder:text-[#86868b] outline-none" 
-                placeholder="Search fleet, routes, or dispatch commands..." 
+                autoFocus
+                placeholder="Search commands, vessels, SKUs, or recovery routes..." 
+                className="w-full bg-transparent text-sm text-[#171717] outline-none placeholder:text-[#9CA3AF]"
               />
-              <button onClick={() => setCommand(false)} aria-label="Close command palette">
-                <X className="size-4" />
-              </button>
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-[#6B7280] font-mono">ESC</span>
             </div>
-            
-            <div className="mt-2 space-y-1">
-              {[
-                'Open Yokohama Port Disruption Report',
-                'Inspect Vessel MV Tokyo Express AIS Telemetry',
-                'Trigger 500-Sample Digital Twin Monte Carlo',
-                'Dispatch Daily IMO Notice to Destination Port',
-              ].map(item => (
-                <button 
-                  key={item} 
-                  onClick={() => setCommand(false)} 
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[#1d1d1f] hover:bg-[#f5f5f7] transition"
-                >
-                  <Sparkles className="size-4 text-[#087ef5]" />
-                  {item}
-                </button>
-              ))}
+
+            <div className="mt-3 space-y-1 text-xs">
+              <p className="px-2 py-1 text-[10px] font-semibold text-[#6B7280] uppercase font-mono">Quick Navigation</p>
+              <button 
+                onClick={() => { setActiveTab('dashboard'); setCommand(false); }}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#F7F7F5]"
+              >
+                <span>Navigate to Control Room</span>
+                <span className="text-[10px] text-[#6B7280]">Tab 1</span>
+              </button>
+              <button 
+                onClick={() => { setActiveTab('inventory'); setCommand(false); }}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#F7F7F5]"
+              >
+                <span>Check Warehouse Safety Buffers</span>
+                <span className="text-[10px] text-[#6B7280]">Inventory</span>
+              </button>
+              <button 
+                onClick={() => { setActiveTab('decision-agents'); setCommand(false); }}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#F7F7F5]"
+              >
+                <span>Inspect 9-Agent Decision Studio</span>
+                <span className="text-[10px] text-[#6B7280]">ML Pipeline</span>
+              </button>
             </div>
           </div>
         </div>

@@ -1,8 +1,9 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Sliders, Zap, Plus, CheckCircle2, Clock, Play, Power } from 'lucide-react'
-import { AutomationRule } from '@/lib/mockData'
+import React from 'react'
+import { Sliders, Zap, Plus, Power, ShieldCheck, UserCheck, CheckCircle2, Clock } from 'lucide-react'
+import { AutomationRule } from '@/lib/types'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 interface AutomationViewProps {
   rules: AutomationRule[]
@@ -14,61 +15,93 @@ export default function AutomationView({ rules, onToggleRule }: AutomationViewPr
     <div className="space-y-5 animate-in fade-in duration-300">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold tracking-[.18em] text-[#087ef5] uppercase">AGENT TRIGGER POLICIES</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-[-.04em] text-[#1d1d1f]">Automation & HITL Rules</h2>
-          <p className="text-xs text-[#6e6e73]">Configure multi-agent triggers, automated recovery rerouting, and threshold alerts</p>
+          <span className="text-[10px] font-semibold tracking-wider text-[#1677FF] uppercase font-mono">AUTONOMOUS ORCHESTRATION</span>
+          <h2 className="mt-1 text-xl font-semibold text-[#171717]">Automation & Human-in-the-Loop Policies</h2>
+          <p className="text-xs text-[#6B7280]">Configured event triggers, automated solver reroutes, and supervisory sign-off gates.</p>
         </div>
 
-        <button className="flex items-center gap-2 rounded-xl bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition">
-          <Plus className="size-4" /> Create Rule
+        <button 
+          onClick={() => alert('New policy builder will be connected to the backend workflow engine.')}
+          className="flex items-center gap-2 rounded-lg bg-[#1D1D1F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition self-start sm:self-auto"
+        >
+          <Plus className="size-3.5" /> Create Automation Rule
         </button>
       </div>
 
-      <div className="grid gap-4">
-        {rules.map((rule) => (
-          <div key={rule.id} className="rounded-2xl border border-[#d2d2d7] bg-white p-5 shadow-sm hover:border-[#087ef5]/50 transition">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className={`mt-0.5 flex size-8 items-center justify-center rounded-xl ${
-                  rule.enabled ? 'bg-[#087ef5]/10 text-[#087ef5]' : 'bg-[#f0f0f2] text-[#86868b]'
-                }`}>
-                  <Zap className="size-4" />
+      <div className="grid gap-3.5">
+        {rules.map((rule) => {
+          const ruleTitle = rule.name || rule.title
+          const ruleTrigger = rule.triggerCondition || rule.trigger
+          const ruleAgent = rule.agentId || rule.agent
+          const ruleLastRun = rule.lastExecution || rule.lastRun
+
+          return (
+            <div 
+              key={rule.id} 
+              className={`rounded-xl border p-5 transition bg-white shadow-sm ${
+                rule.enabled ? 'border-[#E5E7EB]' : 'border-[#E5E7EB] opacity-75 bg-[#FAFAFA]'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className={`mt-0.5 flex size-9 items-center justify-center rounded-lg border ${
+                    rule.enabled 
+                      ? 'bg-blue-50/70 border-blue-200/60 text-[#1677FF]' 
+                      : 'bg-gray-100 border-gray-200 text-[#9CA3AF]'
+                  }`}>
+                    <Zap className="size-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm font-semibold text-[#171717]">{ruleTitle}</h3>
+                      {rule.hitlRequired ? (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[9px] font-semibold text-[#F59E0B] border border-amber-200/60">
+                          <UserCheck className="size-2.5" /> HITL APPROVAL REQUIRED
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-[#16A34A] border border-emerald-200/60">
+                          <ShieldCheck className="size-2.5" /> FULLY AUTONOMOUS
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-[#1677FF] mt-0.5">{ruleAgent} • ID: {rule.id}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <button 
+                    onClick={() => onToggleRule(rule.id)}
+                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold border transition ${
+                      rule.enabled 
+                        ? 'bg-emerald-50 text-[#16A34A] border-emerald-200 hover:bg-emerald-100' 
+                        : 'bg-gray-100 text-[#6B7280] border-gray-200 hover:bg-gray-200'
+                    }`}
+                  >
+                    <Power className="size-3" /> {rule.enabled ? 'ACTIVE' : 'DISABLED'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 rounded-lg bg-[#F7F7F5] p-3.5 border border-[#E5E7EB] text-xs">
+                <div>
+                  <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider font-mono">Trigger Condition</span>
+                  <p className="font-medium text-[#171717] mt-0.5 leading-relaxed">{ruleTrigger}</p>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#1d1d1f]">{rule.title}</h3>
-                  <p className="text-[10px] font-mono text-[#087ef5] mt-0.5">{rule.agent}</p>
+                  <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider font-mono">Automated Action</span>
+                  <p className="font-medium text-[#171717] mt-0.5 leading-relaxed">{rule.action}</p>
                 </div>
               </div>
 
-              <button 
-                onClick={() => onToggleRule(rule.id)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold transition ${
-                  rule.enabled 
-                    ? 'bg-[#e8f8ed] text-[#34c759]' 
-                    : 'bg-[#f0f0f2] text-[#86868b]'
-                }`}
-              >
-                <Power className="size-3" /> {rule.enabled ? 'ENABLED' : 'DISABLED'}
-              </button>
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 rounded-xl bg-[#fafaf9] p-3 border border-[#e5e5e7] text-xs">
-              <div>
-                <span className="text-[9px] font-semibold text-[#86868b] uppercase">Trigger Condition:</span>
-                <p className="font-medium text-[#1d1d1f] mt-0.5">{rule.trigger}</p>
-              </div>
-              <div>
-                <span className="text-[9px] font-semibold text-[#86868b] uppercase">Autonomous Action:</span>
-                <p className="font-medium text-[#1d1d1f] mt-0.5">{rule.action}</p>
+              <div className="mt-3.5 flex items-center justify-between text-[11px] text-[#6B7280] pt-1">
+                <span>Last Execution: <strong className="text-[#171717]">{ruleLastRun}</strong></span>
+                <span className="text-[#16A34A] font-medium flex items-center gap-1">
+                  <CheckCircle2 className="size-3" /> {rule.successRatePercent ?? 100}% reliability across past runs
+                </span>
               </div>
             </div>
-
-            <div className="mt-3 flex items-center justify-between text-[10px] text-[#86868b]">
-              <span>Last Execution: <strong>{rule.lastRun}</strong></span>
-              <span className="text-[#34c759] font-medium">● 0 errors in last 50 runs</span>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Plus, Search, Filter, AlertTriangle, CheckCircle2, Box, ArrowUpDown, Trash2, Edit3, ShieldAlert } from 'lucide-react'
-import { InventoryItem } from '@/lib/mockData'
+import { Plus, Search, Box, ArrowUpDown, ShieldAlert, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react'
+import { InventoryItem, StockStatus } from '@/lib/types'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 interface InventoryViewProps {
   items: InventoryItem[]
@@ -18,35 +19,58 @@ export default function InventoryView({ items, onAddItem, onUpdateStock }: Inven
   // Form State
   const [sku, setSku] = useState('')
   const [productName, setProductName] = useState('')
-  const [category, setCategory] = useState('Automotive')
-  const [stock, setStock] = useState(100)
+  const [category, setCategory] = useState<string>('Automotive')
+  const [quantity, setQuantity] = useState(100)
   const [reorderPoint, setReorderPoint] = useState(50)
-  const [warehouse, setWarehouse] = useState('Mumbai JNPT Port Buffer')
+  const [location, setLocation] = useState('Mumbai JNPT Port Buffer')
   const [unitCost, setUnitCost] = useState(500)
 
   const filteredItems = items.filter(item => {
-    const matchesSearch = item.productName.toLowerCase().includes(searchTerm.toLowerCase()) || item.sku.toLowerCase().includes(searchTerm.toLowerCase())
+    const term = searchTerm.toLowerCase()
+    const matchesSearch = item.productName.toLowerCase().includes(term) || item.sku.toLowerCase().includes(term) || item.location.toLowerCase().includes(term)
     const matchesCat = filterCategory === 'All' || item.category === filterCategory
     return matchesSearch && matchesCat
   })
 
+  const totalQuantity = items.reduce((acc, curr) => acc + (curr.quantity ?? curr.stock ?? 0), 0)
+  const lowStockCount = items.filter(i => i.status === 'Low Stock').length
+  const stockoutCount = items.filter(i => i.status === 'Stockout').length
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!sku || !productName) return
+    if (!sku.trim() || !productName.trim()) return
+
+    const qty = Number(quantity)
+    const rop = Number(reorderPoint)
+    let status: StockStatus = 'In Stock'
+    if (qty === 0) status = 'Stockout'
+    else if (qty <= rop) status = 'Low Stock'
+
     const newItem: InventoryItem = {
-      sku,
-      productName,
-      category,
-      stock: Number(stock),
-      reorderPoint: Number(reorderPoint),
-      warehouse,
+      sku: sku.trim().toUpperCase(),
+      productName: productName.trim(),
+      category: category as any,
+      location: location.trim(),
+      quantity: qty,
+      reorderPoint: rop,
       unitCost: Number(unitCost),
-      status: Number(stock) === 0 ? 'Stockout' : Number(stock) <= Number(reorderPoint) ? 'Low Stock' : 'In Stock'
+      status,
+      updatedAt: new Date().toISOString(),
+      stock: qty,
+      warehouse: location.trim()
     }
+
     onAddItem(newItem)
     setIsAdding(false)
     setSku('')
     setProductName('')
+    setQuantity(100)
+  }
+
+  const getStatusVariant = (status: StockStatus) => {
+    if (status === 'Stockout') return 'danger'
+    if (status === 'Low Stock') return 'warning'
+    return 'success'
   }
 
   return (
@@ -54,56 +78,58 @@ export default function InventoryView({ items, onAddItem, onUpdateStock }: Inven
       {/* Header Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold tracking-[.18em] text-[#087ef5] uppercase">WAREHOUSE & SKU MONITORING</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-[-.04em] text-[#1d1d1f]">Inventory Management</h2>
-          <p className="text-xs text-[#6e6e73]">Real-time stock levels, stockout prediction, and automated buffer alerts</p>
+          <span className="text-[10px] font-semibold tracking-wider text-[#1677FF] uppercase font-mono">SUPPLY CHAIN INVENTORY</span>
+          <h2 className="mt-1 text-xl font-semibold text-[#171717]">Warehouse & Buffer Stock Monitoring</h2>
+          <p className="text-xs text-[#6B7280]">Real-time SKU quantities, factory buffer burn rates, and automated stockout prevention.</p>
         </div>
 
         <button 
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition"
+          className="flex items-center gap-2 rounded-lg bg-[#1D1D1F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition self-start sm:self-auto"
         >
-          <Plus className="size-4" /> Add Inventory Item
+          <Plus className="size-3.5" /> Add Inventory Item
         </button>
       </div>
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-          <p className="text-[10px] font-semibold tracking-[.14em] text-[#86868b] uppercase">TOTAL ITEMS IN STOCK</p>
-          <p className="mt-2 text-2xl font-bold text-[#1d1d1f]">{items.reduce((acc, curr) => acc + curr.stock, 0).toLocaleString()} Units</p>
-          <p className="mt-1 text-xs text-[#34c759]">Across 4 global port terminals</p>
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+          <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">TOTAL UNITS IN STOCK</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-[#171717]">{totalQuantity.toLocaleString()} Units</p>
+          <p className="mt-1 text-xs text-[#16A34A] font-medium">Distributed across 4 maritime port buffers</p>
         </div>
-        <div className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-          <p className="text-[10px] font-semibold tracking-[.14em] text-[#86868b] uppercase">LOW STOCK ALERTS</p>
-          <p className="mt-2 text-2xl font-bold text-[#ff9f0a]">{items.filter(i => i.status === 'Low Stock').length} SKUs</p>
-          <p className="mt-1 text-xs text-[#ff9f0a]">Reorder point breached</p>
+
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+          <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">LOW STOCK ALERTS</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-[#F59E0B]">{lowStockCount} SKUs</p>
+          <p className="mt-1 text-xs text-[#6B7280]">Quantity at or below reorder threshold</p>
         </div>
-        <div className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-          <p className="text-[10px] font-semibold tracking-[.14em] text-[#86868b] uppercase">CRITICAL STOCKOUTS</p>
-          <p className="mt-2 text-2xl font-bold text-[#ff3b30]">{items.filter(i => i.status === 'Stockout').length} SKUs</p>
-          <p className="mt-1 text-xs text-[#ff3b30]">Immediate replenishment needed</p>
+
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+          <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">CRITICAL STOCKOUTS</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-[#EF4444]">{stockoutCount} SKUs</p>
+          <p className="mt-1 text-xs text-[#EF4444] font-medium">Immediate factory replenishment required</p>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d2d2d7] bg-white p-3 shadow-sm">
-        <div className="flex items-center gap-2 flex-1 min-w-[240px] px-2">
-          <Search className="size-4 text-[#86868b]" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-sm">
+        <div className="flex items-center gap-2 flex-1 min-w-[240px] px-1">
+          <Search className="size-4 text-[#6B7280]" />
           <input 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by SKU, product name..."
-            className="w-full bg-transparent text-xs text-[#1d1d1f] outline-none placeholder:text-[#86868b]"
+            placeholder="Search by SKU, product name, or warehouse location..."
+            className="w-full bg-transparent text-xs text-[#171717] outline-none placeholder:text-[#9CA3AF]"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-[#86868b]">Category:</span>
+          <span className="text-xs text-[#6B7280]">Category:</span>
           <select 
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
-            className="rounded-lg border border-[#e5e5e7] bg-[#f5f5f7] px-3 py-1.5 text-xs text-[#1d1d1f] outline-none"
+            className="rounded-lg border border-[#E5E7EB] bg-[#F7F7F5] px-3 py-1.5 text-xs text-[#171717] outline-none focus:border-[#1677FF]"
           >
             <option value="All">All Categories</option>
             <option value="Automotive">Automotive</option>
@@ -116,56 +142,59 @@ export default function InventoryView({ items, onAddItem, onUpdateStock }: Inven
       </div>
 
       {/* Inventory Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#d2d2d7] bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-[#1d1d1f]">
-            <thead className="border-b border-[#e5e5e7] bg-[#fafaf9] text-[10px] font-semibold uppercase tracking-wider text-[#86868b]">
+          <table className="w-full text-left text-xs text-[#171717]">
+            <thead className="border-b border-[#E5E7EB] bg-[#F7F7F5] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] font-mono">
               <tr>
-                <th className="px-5 py-3.5">SKU</th>
-                <th className="px-5 py-3.5">Product Name</th>
-                <th className="px-5 py-3.5">Category</th>
-                <th className="px-5 py-3.5">Warehouse Location</th>
-                <th className="px-5 py-3.5">Stock Level</th>
-                <th className="px-5 py-3.5">Unit Cost</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3">SKU</th>
+                <th className="px-5 py-3">Product Name</th>
+                <th className="px-5 py-3">Category</th>
+                <th className="px-5 py-3">Warehouse Location</th>
+                <th className="px-5 py-3">Quantity / Reorder Point</th>
+                <th className="px-5 py-3">Unit Cost</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f0f0f2]">
-              {filteredItems.map((item) => (
-                <tr key={item.sku} className="hover:bg-[#fafaf9] transition">
-                  <td className="px-5 py-4 font-mono font-semibold text-[#087ef5]">{item.sku}</td>
-                  <td className="px-5 py-4 font-medium text-[#1d1d1f]">{item.productName}</td>
-                  <td className="px-5 py-4 text-[#6e6e73]">{item.category}</td>
-                  <td className="px-5 py-4 text-[#6e6e73]">{item.warehouse}</td>
-                  <td className="px-5 py-4 font-semibold">
-                    <span className={item.stock <= item.reorderPoint ? 'text-[#ff3b30]' : 'text-[#1d1d1f]'}>
-                      {item.stock}
-                    </span>
-                    <span className="text-[10px] font-normal text-[#86868b] ml-1">/ min {item.reorderPoint}</span>
-                  </td>
-                  <td className="px-5 py-4 font-mono text-[#6e6e73]">${item.unitCost.toLocaleString()}</td>
-                  <td className="px-5 py-4">
-                    <span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold ${
-                      item.status === 'In Stock' 
-                        ? 'bg-[#e8f8ed] text-[#34c759]' 
-                        : item.status === 'Low Stock' 
-                        ? 'bg-[#fff5eb] text-[#ff9f0a]' 
-                        : 'bg-[#ffebe8] text-[#ff3b30]'
-                    }`}>
-                      {item.status}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <button 
-                      onClick={() => onUpdateStock(item.sku, item.stock + 50)}
-                      className="rounded-lg border border-[#e5e5e7] bg-[#f5f5f7] px-2.5 py-1 text-[10px] font-medium text-[#1d1d1f] hover:bg-slate-200 transition"
-                    >
-                      +50 Restock
-                    </button>
+            <tbody className="divide-y divide-[#F3F4F6]">
+              {filteredItems.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-5 py-8 text-center text-[#6B7280]">
+                    No inventory records match the current search filter.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredItems.map((item) => {
+                  const qty = item.quantity ?? item.stock ?? 0
+                  return (
+                    <tr key={item.sku} className="hover:bg-gray-50/70 transition">
+                      <td className="px-5 py-3.5 font-mono font-semibold text-[#1677FF]">{item.sku}</td>
+                      <td className="px-5 py-3.5 font-medium text-[#171717]">{item.productName}</td>
+                      <td className="px-5 py-3.5 text-[#6B7280]">{item.category}</td>
+                      <td className="px-5 py-3.5 text-[#6B7280]">{item.location || item.warehouse}</td>
+                      <td className="px-5 py-3.5 font-medium">
+                        <span className={qty <= item.reorderPoint ? (qty === 0 ? 'text-[#EF4444] font-semibold' : 'text-[#F59E0B] font-semibold') : 'text-[#171717]'}>
+                          {qty.toLocaleString()}
+                        </span>
+                        <span className="text-[10px] font-normal text-[#6B7280] ml-1.5">/ min {item.reorderPoint}</span>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-[#6B7280]">₹{item.unitCost.toLocaleString()}</td>
+                      <td className="px-5 py-3.5">
+                        <StatusBadge label={item.status} variant={getStatusVariant(item.status)} size="sm" />
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <button 
+                          onClick={() => onUpdateStock(item.sku, qty + 50)}
+                          className="rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#171717] hover:bg-[#F7F7F5] transition"
+                        >
+                          +50 Restock
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -173,41 +202,52 @@ export default function InventoryView({ items, onAddItem, onUpdateStock }: Inven
 
       {/* Add Modal */}
       {isAdding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#d2d2d7] bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-[#1d1d1f]">Add New Inventory Item</h3>
-            <p className="text-xs text-[#86868b] mt-0.5">Define new SKU parameters for real-time tracking</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
+            <h3 className="text-base font-semibold text-[#171717]">Add Inventory Item</h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">Register a new SKU for safety buffer monitoring and stockout alerts.</p>
 
-            <form onSubmit={handleCreate} className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleCreate} className="mt-4 space-y-3.5 text-xs">
               <div>
-                <label className="block font-medium text-[#6e6e73] mb-1">SKU ID</label>
+                <label className="block font-medium text-[#6B7280] mb-1">SKU Code</label>
                 <input 
                   value={sku} 
                   onChange={e => setSku(e.target.value)} 
                   placeholder="e.g. SKU-007" 
                   required
-                  className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none focus:border-[#087ef5]"
+                  className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none focus:border-[#1677FF]"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-[#6e6e73] mb-1">Product Name</label>
+                <label className="block font-medium text-[#6B7280] mb-1">Product Description</label>
                 <input 
                   value={productName} 
                   onChange={e => setProductName(e.target.value)} 
-                  placeholder="e.g. Industrial Sensor Array" 
+                  placeholder="e.g. Industrial Inverter Control Module" 
                   required
-                  className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none focus:border-[#087ef5]"
+                  className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none focus:border-[#1677FF]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-[#6B7280] mb-1">Warehouse Location</label>
+                <input 
+                  value={location} 
+                  onChange={e => setLocation(e.target.value)} 
+                  placeholder="e.g. Mumbai JNPT Port Buffer (Bay 04)" 
+                  required
+                  className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none focus:border-[#1677FF]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-[#6e6e73] mb-1">Category</label>
+                  <label className="block font-medium text-[#6B7280] mb-1">Category</label>
                   <select 
                     value={category} 
                     onChange={e => setCategory(e.target.value)}
-                    className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none"
+                    className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none"
                   >
                     <option value="Automotive">Automotive</option>
                     <option value="Electronics">Electronics</option>
@@ -218,27 +258,52 @@ export default function InventoryView({ items, onAddItem, onUpdateStock }: Inven
                 </div>
 
                 <div>
-                  <label className="block font-medium text-[#6e6e73] mb-1">Initial Stock</label>
+                  <label className="block font-medium text-[#6B7280] mb-1">Initial Quantity</label>
                   <input 
                     type="number"
-                    value={stock} 
-                    onChange={e => setStock(Number(e.target.value))} 
-                    className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none"
+                    value={quantity} 
+                    min={0}
+                    onChange={e => setQuantity(Number(e.target.value))} 
+                    className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#e5e5e7]">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-[#6B7280] mb-1">Reorder Point</label>
+                  <input 
+                    type="number"
+                    value={reorderPoint} 
+                    min={0}
+                    onChange={e => setReorderPoint(Number(e.target.value))} 
+                    className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-[#6B7280] mb-1">Unit Cost (₹)</label>
+                  <input 
+                    type="number"
+                    value={unitCost} 
+                    min={0}
+                    onChange={e => setUnitCost(Number(e.target.value))} 
+                    className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-[#E5E7EB]">
                 <button 
                   type="button" 
                   onClick={() => setIsAdding(false)} 
-                  className="rounded-xl px-4 py-2 text-xs font-medium text-[#86868b] hover:bg-[#f5f5f7]"
+                  className="rounded-lg px-4 py-2 text-xs font-medium text-[#6B7280] hover:bg-[#F7F7F5]"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit" 
-                  className="rounded-xl bg-[#087ef5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#076ecf]"
+                  className="rounded-lg bg-[#1677FF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#076ecf]"
                 >
                   Save Item
                 </button>

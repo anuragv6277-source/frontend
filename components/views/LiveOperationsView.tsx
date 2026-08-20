@@ -1,14 +1,15 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Activity, Radio, AlertTriangle, ShieldCheck, Ship, Wind, Waves, ArrowRight, Gauge, Play, RefreshCw } from 'lucide-react'
+import { Activity, Radio, Ship, Wind, Waves, RefreshCw } from 'lucide-react'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export default function LiveOperationsView() {
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   const handleRefresh = () => {
     setIsRefreshing(true)
-    setTimeout(() => setIsRefreshing(false), 1000)
+    setTimeout(() => setIsRefreshing(false), 800)
   }
 
   const liveFeeds = [
@@ -29,66 +30,67 @@ export default function LiveOperationsView() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold tracking-[.18em] text-[#087ef5] uppercase">REAL-TIME TELEMETRY & AIS STREAMS</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-[-.04em] text-[#1d1d1f]">Live Operations Command</h2>
-          <p className="text-xs text-[#6e6e73]">Active satellite feeds, marine weather radars, and autonomous anomaly detection</p>
+          <span className="text-[10px] font-semibold tracking-wider text-[#1677FF] uppercase font-mono">REAL-TIME TELEMETRY</span>
+          <h2 className="mt-1 text-xl font-semibold text-[#171717]">Live Operations Command</h2>
+          <p className="text-xs text-[#6B7280]">Class-A Satellite transponder streams, Open-Meteo marine radar, and live telemetry feeds.</p>
         </div>
 
         <button 
           onClick={handleRefresh}
-          className="flex items-center gap-2 rounded-xl bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition"
+          disabled={isRefreshing}
+          className="flex items-center gap-2 rounded-lg bg-[#1D1D1F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition self-start sm:self-auto disabled:opacity-50"
         >
-          <RefreshCw className={`size-4 ${isRefreshing ? 'animate-spin' : ''}`} /> Refresh Telemetry
+          <RefreshCw className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`} /> Refresh Telemetry
         </button>
       </div>
 
       {/* Live Operations KPIs */}
       <div className="grid gap-4 sm:grid-cols-4">
         {liveTelemetry.map((item, idx) => (
-          <div key={idx} className="rounded-2xl border border-[#d2d2d7] bg-white p-4 shadow-sm">
-            <p className="text-[10px] font-semibold tracking-[.14em] text-[#86868b] uppercase">{item.label}</p>
-            <p className="mt-2 text-2xl font-bold text-[#1d1d1f]">{item.value}</p>
-            <p className={`mt-1 text-xs ${item.trend === 'up' ? 'text-[#ff9f0a]' : 'text-[#34c759]'}`}>{item.delta}</p>
+          <div key={idx} className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+            <p className="text-[10px] font-semibold tracking-wider text-[#6B7280] uppercase font-mono">{item.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-[#171717]">{item.value}</p>
+            <p className={`mt-1 text-xs font-medium ${item.trend === 'up' ? 'text-[#F59E0B]' : 'text-[#16A34A]'}`}>
+              {item.delta}
+            </p>
           </div>
         ))}
       </div>
 
       {/* Real-time Feeds Grid */}
-      <div className="rounded-[28px] border border-[#d2d2d7] bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#e5e5e7] pb-4 mb-4">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-[#F3F4F6] pb-3 mb-4">
           <div className="flex items-center gap-2">
-            <Radio className="size-4 text-[#34c759] animate-pulse" />
-            <h3 className="text-sm font-semibold text-[#1d1d1f]">Active Ocean Vessel Transponders</h3>
+            <Radio className="size-4 text-[#16A34A] animate-pulse" />
+            <h3 className="text-sm font-semibold text-[#171717]">Active Ocean Vessel Transponders</h3>
           </div>
-          <span className="rounded-full bg-[#e8f8ed] px-2.5 py-0.5 text-[9px] font-semibold text-[#34c759]">
-            3 BEACONS ONLINE
-          </span>
+          <StatusBadge label="3 BEACONS LIVE" variant="success" size="sm" pulse />
         </div>
 
         <div className="space-y-3">
           {liveFeeds.map((feed) => (
-            <div key={feed.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#fafaf9] p-4 border border-[#e5e5e7] hover:border-[#087ef5] transition">
-              <div className="flex items-center gap-3.5">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-[#087ef5]/10 text-[#087ef5]">
-                  <Ship className="size-4" />
+            <div key={feed.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg bg-[#F7F7F5] p-3.5 border border-[#E5E7EB] hover:border-[#D1D5DB] transition">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 items-center justify-center rounded-lg bg-white border border-[#E5E7EB]">
+                  <Ship className="size-4 text-[#1677FF]" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-[#1d1d1f]">{feed.vessel}</h4>
-                  <p className="text-[10px] text-[#86868b]">{feed.source} · Lat {feed.lat}, Lng {feed.lng}</p>
+                  <h4 className="text-xs font-semibold text-[#171717]">{feed.vessel}</h4>
+                  <p className="text-[10px] font-mono text-[#6B7280]">{feed.source} • Lat {feed.lat}, Lng {feed.lng}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-6 text-xs">
+              <div className="flex items-center gap-4 text-xs">
                 <div>
-                  <span className="text-[9px] text-[#86868b] block">Speed / Heading</span>
-                  <strong className="text-[#1d1d1f]">{feed.speed} · {feed.heading}</strong>
+                  <span className="text-[10px] text-[#6B7280] block">Speed / Heading</span>
+                  <strong className="font-mono text-[#171717]">{feed.speed} • {feed.heading}</strong>
                 </div>
 
-                <span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold ${
-                  feed.status === 'Optimal' ? 'bg-[#e8f8ed] text-[#34c759]' : 'bg-[#fff5eb] text-[#ff9f0a]'
-                }`}>
-                  {feed.status}
-                </span>
+                <StatusBadge 
+                  label={feed.status} 
+                  variant={feed.status.includes('Warning') ? 'warning' : 'success'} 
+                  size="sm" 
+                />
               </div>
             </div>
           ))}

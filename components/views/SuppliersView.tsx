@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Building2, Star, Plus, CheckCircle2, ShieldAlert, Award, Clock, ArrowUpRight, Compass, MapPin } from 'lucide-react'
-import { SupplierItem } from '@/lib/mockData'
+import { Building2, Star, Plus, MapPin, Compass, ArrowUpRight } from 'lucide-react'
+import { SupplierItem } from '@/lib/types'
 import GlobalMap from '@/components/ui/GlobalMap'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 interface SuppliersViewProps {
   suppliers: SupplierItem[]
@@ -18,17 +19,20 @@ export default function SuppliersView({ suppliers, onAddSupplier }: SuppliersVie
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name) return
+    if (!name.trim()) return
+
     const newSupplier: SupplierItem = {
       id: `SUP-0${suppliers.length + 1}`,
-      name,
-      category,
+      name: name.trim(),
+      category: category.trim(),
       rating: 4.8,
       onTimeDeliveryRate: 95.5,
       activeOrders: 5,
-      location,
-      status: 'Active'
+      location: location.trim(),
+      status: 'Active',
+      complianceScore: 98
     }
+
     onAddSupplier(newSupplier)
     setIsAdding(false)
     setName('')
@@ -38,31 +42,28 @@ export default function SuppliersView({ suppliers, onAddSupplier }: SuppliersVie
     <div className="space-y-5 animate-in fade-in duration-300">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold tracking-[.18em] text-[#087ef5] uppercase">PARTNERS & PORT AUTHORITIES</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-[-.04em] text-[#1d1d1f]">Supplier & Port Directory</h2>
-          <p className="text-xs text-[#6e6e73]">Carrier scorecard, dwell-time compliance, and global port distribution</p>
+          <span className="text-[10px] font-semibold tracking-wider text-[#1677FF] uppercase font-mono">SUPPLIERS & TERMINALS</span>
+          <h2 className="mt-1 text-xl font-semibold text-[#171717]">Supplier & Port Authority Directory</h2>
+          <p className="text-xs text-[#6B7280]">Partner scorecard, berth dwell compliance, and global terminal network distribution.</p>
         </div>
 
         <button 
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition"
+          className="flex items-center gap-2 rounded-lg bg-[#1D1D1F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-black transition self-start sm:self-auto"
         >
-          <Plus className="size-4" /> Add Verified Supplier
+          <Plus className="size-3.5" /> Add Verified Partner
         </button>
       </div>
 
       {/* 2D World Map for Global Suppliers and Ports */}
-      <div className="rounded-[28px] border border-[#d2d2d7] bg-white p-5 shadow-[0_20px_60px_rgba(0,0,0,.08)]">
-        <div className="flex items-center justify-between mb-4 px-1">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+        <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-2">
-            <Compass className="size-4 text-[#087ef5]" />
-            <h3 className="text-sm font-semibold tracking-tight text-[#1d1d1f]">Global Supplier & Port Authority Network Map</h3>
-            <span className="ml-2 rounded-full bg-[#e8f8ed] px-2.5 py-0.5 text-[9px] font-semibold text-[#34c759]">
-              SUPPLIER HUBS LIVE
-            </span>
+            <Compass className="size-4 text-[#1677FF]" />
+            <h3 className="text-sm font-semibold text-[#171717]">Global Supplier & Port Authority Network</h3>
           </div>
-          <span className="hidden sm:inline text-xs text-[#86868b]">
-            Interactive Dwell & Hub Geolocation
+          <span className="text-xs text-[#6B7280]">
+            Interactive Dwell & Geolocation
           </span>
         </div>
 
@@ -74,39 +75,43 @@ export default function SuppliersView({ suppliers, onAddSupplier }: SuppliersVie
       {/* Supplier Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {suppliers.map((supplier) => (
-          <div key={supplier.id} className="rounded-2xl border border-[#d2d2d7] bg-white p-5 shadow-sm hover:shadow-md transition">
-            <div className="flex items-center justify-between">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-[#087ef5]/10 text-[#087ef5]">
-                <Building2 className="size-4" />
+          <div key={supplier.id} className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm hover:border-[#D1D5DB] transition flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="flex size-9 items-center justify-center rounded-lg bg-gray-50 border border-[#E5E7EB] text-[#1677FF]">
+                  <Building2 className="size-4" />
+                </div>
+                <StatusBadge 
+                  label={supplier.status} 
+                  variant={supplier.status === 'Active' ? 'success' : 'warning'} 
+                  size="sm" 
+                />
               </div>
-              <span className={`rounded-full px-2.5 py-0.5 text-[9px] font-semibold ${
-                supplier.status === 'Active' ? 'bg-[#e8f8ed] text-[#34c759]' : 'bg-[#fff5eb] text-[#ff9f0a]'
-              }`}>
-                {supplier.status}
-              </span>
+
+              <h3 className="mt-3 text-xs font-semibold text-[#171717] line-clamp-1">{supplier.name}</h3>
+              <p className="text-[11px] text-[#6B7280] mt-0.5">{supplier.category} • {supplier.location}</p>
             </div>
 
-            <h3 className="mt-3 text-sm font-semibold text-[#1d1d1f] line-clamp-1">{supplier.name}</h3>
-            <p className="text-[10px] text-[#86868b]">{supplier.category} · {supplier.location}</p>
-
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#f0f0f2] pt-3 text-xs">
-              <div>
-                <span className="text-[9px] text-[#86868b]">Rating:</span>
-                <p className="flex items-center gap-1 font-semibold text-[#1d1d1f]">
-                  <Star className="size-3 fill-[#ff9f0a] text-[#ff9f0a]" /> {supplier.rating}
-                </p>
+            <div className="mt-4 pt-3 border-t border-[#F3F4F6]">
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span className="text-[10px] text-[#6B7280] block">Rating</span>
+                  <p className="flex items-center gap-1 font-semibold text-[#171717] mt-0.5">
+                    <Star className="size-3 fill-[#F59E0B] text-[#F59E0B]" /> {supplier.rating}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[10px] text-[#6B7280] block">On-Time Rate</span>
+                  <p className="font-semibold text-[#16A34A] mt-0.5">{supplier.onTimeDeliveryRate}%</p>
+                </div>
               </div>
-              <div>
-                <span className="text-[9px] text-[#86868b]">On-Time Rate:</span>
-                <p className="font-semibold text-[#34c759]">{supplier.onTimeDeliveryRate}%</p>
-              </div>
-            </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-[#f0f0f2] pt-2.5 text-[10px]">
-              <span className="text-[#86868b]">Active Orders: <strong className="text-[#1d1d1f]">{supplier.activeOrders}</strong></span>
-              <button className="flex items-center gap-1 text-[#087ef5] font-semibold hover:underline">
-                View Dwell <ArrowUpRight className="size-3" />
-              </button>
+              <div className="mt-3 flex items-center justify-between pt-2 border-t border-[#F3F4F6] text-[11px]">
+                <span className="text-[#6B7280]">Active Orders: <strong className="text-[#171717]">{supplier.activeOrders}</strong></span>
+                <button className="flex items-center gap-0.5 text-[#1677FF] font-semibold hover:underline">
+                  Dwell <ArrowUpRight className="size-3" />
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -114,56 +119,56 @@ export default function SuppliersView({ suppliers, onAddSupplier }: SuppliersVie
 
       {/* Supplier Modal */}
       {isAdding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#d2d2d7] bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-[#1d1d1f]">Add New Supplier</h3>
-            <p className="text-xs text-[#86868b] mt-0.5">Register a logistics partner or manufacturing vendor</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
+            <h3 className="text-base font-semibold text-[#171717]">Register Supplier / Port</h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">Add a maritime logistics partner or terminal authority.</p>
 
             <form onSubmit={handleCreate} className="mt-4 space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-[#6e6e73] mb-1">Company Name</label>
+                <label className="block font-medium text-[#6B7280] mb-1">Company / Authority Name</label>
                 <input 
                   value={name} 
                   onChange={e => setName(e.target.value)} 
-                  placeholder="e.g. Pacific Marine Logistics" 
+                  placeholder="e.g. Pacific Marine Logistics Ltd" 
                   required
-                  className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none focus:border-[#087ef5]"
+                  className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none focus:border-[#1677FF]"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-[#6e6e73] mb-1">Category</label>
+                <label className="block font-medium text-[#6B7280] mb-1">Industry Domain</label>
                 <input 
                   value={category} 
                   onChange={e => setCategory(e.target.value)} 
                   required
-                  className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none"
+                  className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-[#6e6e73] mb-1">Primary Port / Hub Location</label>
+                <label className="block font-medium text-[#6B7280] mb-1">Primary Port / Hub Location</label>
                 <input 
                   value={location} 
                   onChange={e => setLocation(e.target.value)} 
                   required
-                  className="w-full rounded-xl border border-[#e5e5e7] p-2.5 text-xs text-[#1d1d1f] outline-none"
+                  className="w-full rounded-lg border border-[#E5E7EB] p-2.5 text-xs text-[#171717] outline-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#e5e5e7]">
+              <div className="flex justify-end gap-2 pt-4 border-t border-[#E5E7EB]">
                 <button 
                   type="button" 
                   onClick={() => setIsAdding(false)} 
-                  className="rounded-xl px-4 py-2 text-xs font-medium text-[#86868b] hover:bg-[#f5f5f7]"
+                  className="rounded-lg px-4 py-2 text-xs font-medium text-[#6B7280] hover:bg-[#F7F7F5]"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit" 
-                  className="rounded-xl bg-[#087ef5] px-4 py-2 text-xs font-semibold text-white hover:bg-[#076ecf]"
+                  className="rounded-lg bg-[#1677FF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#076ecf]"
                 >
-                  Register Supplier
+                  Register Partner
                 </button>
               </div>
             </form>

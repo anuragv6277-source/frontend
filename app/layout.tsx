@@ -1,27 +1,25 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Inter } from 'next/font/google'
 import './globals.css'
 
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-inter',
+  display: 'swap',
+})
+
 export const metadata: Metadata = {
-  title: 'FlowForge — Move the world with clarity',
-  description: 'The intelligence layer for global trade. FlowForge turns complex supply chains into one calm, connected view.',
-  generator: 'v0.app',
+  title: 'FlowForge — Maritime Operations & Disruption Management OS',
+  description: 'Autonomous multi-agent control room for maritime disruptions, live AIS telemetry, stockout forecasting, and route optimization.',
   icons: {
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
       {
         url: '/icon.svg',
         type: 'image/svg+xml',
       },
     ],
-    apple: '/apple-icon.png',
   },
 }
 
@@ -36,8 +34,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="light bg-background">
-      <body className="antialiased">
+    <html lang="en" className={`light bg-[#F7F7F5] ${inter.variable}`}>
+      <body className="antialiased font-sans bg-[#F7F7F5] text-[#171717]">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
